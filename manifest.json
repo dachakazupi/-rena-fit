@@ -1,0 +1,15 @@
+{
+  "name": "Rena Fit",
+  "short_name": "Rena Fit",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#fbf8f5",
+  "theme_color": "#f3d8d8",
+  "icons": [
+    {
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}

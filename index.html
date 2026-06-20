@@ -1,0 +1,516 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#f3d8d8" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="Rena Fit" />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="apple-touch-icon" href="icon.svg" />
+  <title>Rena Fit</title>
+  <style>
+    :root{
+      --bg:#fbf8f5;
+      --card:#ffffff;
+      --text:#2e2a28;
+      --muted:#7f7772;
+      --accent:#d89191;
+      --accent-soft:#f3d8d8;
+      --line:#eadfda;
+      --ok:#6f9a7d;
+      --shadow:0 8px 24px rgba(73,52,44,.08);
+      --radius:22px;
+    }
+    *{box-sizing:border-box}
+    body{
+      margin:0;
+      font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Yu Gothic UI","Yu Gothic",sans-serif;
+      background:linear-gradient(180deg,#fffaf7 0%,var(--bg) 100%);
+      color:var(--text);
+      min-height:100vh;
+      padding-bottom:92px;
+    }
+    header{
+      padding:calc(18px + env(safe-area-inset-top)) 20px 10px;
+      position:sticky; top:0; z-index:10;
+      background:rgba(251,248,245,.88);
+      backdrop-filter:blur(12px);
+      border-bottom:1px solid rgba(234,223,218,.7);
+    }
+    header h1{margin:0;font-size:22px;letter-spacing:.02em}
+    header p{margin:4px 0 0;color:var(--muted);font-size:13px}
+    main{max-width:760px;margin:0 auto;padding:16px}
+    .grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
+    .card{
+      background:var(--card);
+      border:1px solid var(--line);
+      border-radius:var(--radius);
+      box-shadow:var(--shadow);
+      padding:18px;
+      margin-bottom:14px;
+    }
+    .metric{min-height:120px}
+    .metric .label{font-size:13px;color:var(--muted)}
+    .metric .value{font-size:30px;font-weight:750;margin-top:10px}
+    .metric .unit{font-size:14px;font-weight:500;color:var(--muted)}
+    .section-title{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px}
+    .section-title h2{font-size:17px;margin:0}
+    .pill{font-size:12px;padding:7px 10px;border-radius:99px;background:var(--accent-soft);color:#7e4d4d}
+    .progress-wrap{background:#f0e8e4;border-radius:99px;height:12px;overflow:hidden}
+    .progress{height:100%;background:linear-gradient(90deg,var(--accent),#e7b6b6);width:0%;transition:.3s}
+    .small{font-size:12px;color:var(--muted)}
+    .task{
+      display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid #f1e8e4;
+    }
+    .task:last-child{border-bottom:0}
+    .task input[type="checkbox"]{width:22px;height:22px;accent-color:var(--accent)}
+    .task .name{flex:1}
+    button,.btn{
+      border:0;border-radius:14px;padding:12px 14px;font-size:14px;font-weight:650;
+      background:var(--accent);color:white;cursor:pointer;
+    }
+    .btn.secondary{background:#f2e7e3;color:var(--text)}
+    .btn.ghost{background:transparent;color:var(--muted);padding:8px}
+    .row{display:flex;gap:10px;align-items:center}
+    .row > *{flex:1}
+    label{display:block;font-size:13px;color:var(--muted);margin-bottom:6px}
+    input,select,textarea{
+      width:100%;border:1px solid var(--line);border-radius:14px;padding:12px 13px;
+      font-size:16px;background:#fff;color:var(--text);
+    }
+    textarea{min-height:80px;resize:vertical}
+    .tabs{
+      position:fixed;bottom:0;left:0;right:0;
+      background:rgba(255,255,255,.96);backdrop-filter:blur(14px);
+      border-top:1px solid var(--line);
+      display:grid;grid-template-columns:repeat(4,1fr);
+      padding:8px 8px calc(8px + env(safe-area-inset-bottom));
+      z-index:20;
+    }
+    .tab{
+      background:transparent;color:var(--muted);padding:8px 4px;font-size:11px;border-radius:12px;
+    }
+    .tab.active{background:var(--accent-soft);color:#7e4d4d}
+    .page{display:none}
+    .page.active{display:block}
+    canvas{width:100%;height:240px;background:#fff;border-radius:16px}
+    .empty{color:var(--muted);font-size:13px;text-align:center;padding:18px}
+    .badge{
+      display:inline-flex;align-items:center;gap:6px;background:#fff7e8;border:1px solid #f2dfb7;
+      border-radius:14px;padding:10px 12px;font-size:13px;margin:4px 4px 0 0;
+    }
+    .danger{color:#b75d5d}
+    .note{
+      padding:14px;border-radius:16px;background:#fff6f3;color:#6e554d;font-size:14px;line-height:1.65;
+    }
+    @media (max-width:420px){
+      .grid{grid-template-columns:1fr 1fr}
+      .metric .value{font-size:26px}
+      .row.stack{flex-direction:column}
+    }
+  </style>
+</head>
+<body>
+<header>
+  <h1>Rena Fit</h1>
+  <p id="todayText"></p>
+</header>
+
+<main>
+  <section id="homePage" class="page active">
+    <div class="grid">
+      <div class="card metric">
+        <div class="label">最新体重</div>
+        <div class="value"><span id="currentWeight">--</span><span class="unit"> kg</span></div>
+        <div class="small" id="weightChange">まだ記録がありません</div>
+      </div>
+      <div class="card metric">
+        <div class="label">最新体脂肪率</div>
+        <div class="value"><span id="currentFat">--</span><span class="unit"> %</span></div>
+        <div class="small">無理なく、少しずつ</div>
+      </div>
+      <div class="card metric">
+        <div class="label">目標まで</div>
+        <div class="value"><span id="remainingWeight">--</span><span class="unit"> kg</span></div>
+        <div class="small" id="goalText"></div>
+      </div>
+      <div class="card metric">
+        <div class="label">今日の運動</div>
+        <div class="value"><span id="todayRate">0</span><span class="unit"> %</span></div>
+        <div class="small" id="streakText">継続日数 0日</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="section-title">
+        <h2>目標への進捗</h2>
+        <span class="pill" id="progressLabel">0%</span>
+      </div>
+      <div class="progress-wrap"><div class="progress" id="goalProgress"></div></div>
+      <p class="small" id="progressDetail"></p>
+    </div>
+
+    <div class="card">
+      <div class="section-title">
+        <h2>今日の運動</h2>
+        <button class="btn secondary" onclick="showPage('tasksPage')">編集</button>
+      </div>
+      <div id="todayTasks"></div>
+    </div>
+
+    <div class="card">
+      <div class="section-title"><h2>今日のひとこと</h2></div>
+      <div class="note" id="dailyMessage">記録を始めると、ここに励ましメッセージが出ます。</div>
+    </div>
+  </section>
+
+  <section id="recordPage" class="page">
+    <div class="card">
+      <div class="section-title"><h2>今日の記録</h2></div>
+      <div class="row">
+        <div>
+          <label>体重（kg）</label>
+          <input id="weightInput" type="number" step="0.05" placeholder="64.5">
+        </div>
+        <div>
+          <label>体脂肪率（%）</label>
+          <input id="fatInput" type="number" step="0.1" placeholder="30.0">
+        </div>
+      </div>
+      <div class="row" style="margin-top:12px">
+        <div>
+          <label>便通</label>
+          <select id="bowelInput">
+            <option value="">未選択</option>
+            <option>なし</option><option>少し</option><option>普通</option><option>多め</option>
+          </select>
+        </div>
+        <div>
+          <label>むくみ</label>
+          <select id="swellingInput">
+            <option value="">未選択</option>
+            <option>なし</option><option>少し</option><option>あり</option>
+          </select>
+        </div>
+      </div>
+      <div class="row" style="margin-top:12px">
+        <div>
+          <label>睡眠時間</label>
+          <input id="sleepInput" type="number" step="0.5" placeholder="7">
+        </div>
+        <div>
+          <label>生理</label>
+          <select id="periodInput">
+            <option value="">未選択</option>
+            <option>なし</option><option>生理中</option><option>生理前</option><option>終了直後</option>
+          </select>
+        </div>
+      </div>
+      <div style="margin-top:12px">
+        <label>今日のメモ</label>
+        <textarea id="memoInput" placeholder="食事、体調、気分など"></textarea>
+      </div>
+      <button style="width:100%;margin-top:14px" onclick="saveRecord()">今日の記録を保存</button>
+    </div>
+
+    <div class="card">
+      <div class="section-title"><h2>最近の記録</h2></div>
+      <div id="recentRecords"></div>
+    </div>
+  </section>
+
+  <section id="graphPage" class="page">
+    <div class="card">
+      <div class="section-title">
+        <h2>体重の推移</h2>
+        <span class="pill">7日平均つき</span>
+      </div>
+      <canvas id="weightChart" width="700" height="300"></canvas>
+      <p class="small">日々の増減より、7日平均の流れを見よう。</p>
+    </div>
+    <div class="card">
+      <div class="section-title"><h2>実績</h2></div>
+      <div id="badges"></div>
+    </div>
+  </section>
+
+  <section id="tasksPage" class="page">
+    <div class="card">
+      <div class="section-title"><h2>運動リスト</h2></div>
+      <div id="taskEditor"></div>
+      <div class="row stack" style="margin-top:14px">
+        <input id="newTaskInput" placeholder="例：スクワット20回">
+        <button onclick="addTask()">追加</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="section-title"><h2>基本設定</h2></div>
+      <div class="row">
+        <div>
+          <label>開始時体重</label>
+          <input id="startWeightSetting" type="number" step="0.05">
+        </div>
+        <div>
+          <label>目標体重</label>
+          <input id="goalWeightSetting" type="number" step="0.05">
+        </div>
+      </div>
+      <button style="width:100%;margin-top:14px" onclick="saveSettings()">設定を保存</button>
+    </div>
+
+    <div class="card">
+      <div class="section-title"><h2>データ管理</h2></div>
+      <div class="row stack">
+        <button class="btn secondary" onclick="exportData()">バックアップを書き出す</button>
+        <label class="btn secondary" style="text-align:center;margin:0">
+          バックアップを読み込む
+          <input type="file" accept=".json" onchange="importData(event)" style="display:none">
+        </label>
+      </div>
+      <button class="btn ghost danger" style="width:100%;margin-top:12px" onclick="resetData()">すべてのデータを削除</button>
+    </div>
+  </section>
+</main>
+
+<nav class="tabs">
+  <button class="tab active" data-page="homePage" onclick="showPage('homePage')">ホーム</button>
+  <button class="tab" data-page="recordPage" onclick="showPage('recordPage')">記録</button>
+  <button class="tab" data-page="graphPage" onclick="showPage('graphPage')">グラフ</button>
+  <button class="tab" data-page="tasksPage" onclick="showPage('tasksPage')">設定</button>
+</nav>
+
+<script>
+const KEY = "renaFitDataV1";
+const defaultData = {
+  settings:{startWeight:66.7, goalWeight:52},
+  tasks:[
+    {id:1,name:"朝散歩30分"},
+    {id:2,name:"夜散歩"},
+    {id:3,name:"腹筋30回"},
+    {id:4,name:"ストレッチ5分"}
+  ],
+  records:{},
+  taskChecks:{}
+};
+let data = loadData();
+
+function loadData(){
+  try{
+    const saved = localStorage.getItem(KEY);
+    return saved ? {...defaultData,...JSON.parse(saved)} : structuredClone(defaultData);
+  }catch(e){ return structuredClone(defaultData); }
+}
+function saveData(){ localStorage.setItem(KEY,JSON.stringify(data)); }
+function dateKey(d=new Date()){
+  const y=d.getFullYear(),m=String(d.getMonth()+1).padStart(2,"0"),day=String(d.getDate()).padStart(2,"0");
+  return `${y}-${m}-${day}`;
+}
+function formatDate(k){
+  const [y,m,d]=k.split("-");
+  return `${Number(m)}/${Number(d)}`;
+}
+function showPage(id){
+  document.querySelectorAll(".page").forEach(p=>p.classList.remove("active"));
+  document.getElementById(id).classList.add("active");
+  document.querySelectorAll(".tab").forEach(t=>t.classList.toggle("active",t.dataset.page===id));
+  if(id==="graphPage") setTimeout(drawChart,50);
+  window.scrollTo({top:0,behavior:"smooth"});
+}
+function init(){
+  document.getElementById("todayText").textContent = new Intl.DateTimeFormat("ja-JP",{year:"numeric",month:"long",day:"numeric",weekday:"short"}).format(new Date());
+  document.getElementById("startWeightSetting").value=data.settings.startWeight;
+  document.getElementById("goalWeightSetting").value=data.settings.goalWeight;
+  const today=data.records[dateKey()]||{};
+  ["weight","fat","bowel","swelling","sleep","period","memo"].forEach(x=>{
+    const el=document.getElementById(x+"Input");
+    if(el && today[x]!==undefined) el.value=today[x];
+  });
+  renderAll();
+}
+function renderAll(){
+  renderDashboard();renderTasks();renderTaskEditor();renderRecent();renderBadges();
+}
+function sortedRecords(){
+  return Object.entries(data.records).filter(([k,r])=>r.weight).sort((a,b)=>a[0].localeCompare(b[0]));
+}
+function renderDashboard(){
+  const recs=sortedRecords();
+  const latest=recs.at(-1)?.[1];
+  const prev=recs.at(-2)?.[1];
+  const current=latest?.weight;
+  document.getElementById("currentWeight").textContent=current??"--";
+  document.getElementById("currentFat").textContent=latest?.fat??"--";
+  document.getElementById("remainingWeight").textContent=current?Math.max(0,current-data.settings.goalWeight).toFixed(1):"--";
+  document.getElementById("goalText").textContent=`目標 ${data.settings.goalWeight} kg`;
+  document.getElementById("weightChange").textContent=current&&prev?`前回比 ${(current-prev.weight)>=0?"+":""}${(current-prev.weight).toFixed(2)} kg`:"まだ比較データがありません";
+
+  const total=data.settings.startWeight-data.settings.goalWeight;
+  const done=current?data.settings.startWeight-current:0;
+  const pct=total>0?Math.max(0,Math.min(100,done/total*100)):0;
+  document.getElementById("goalProgress").style.width=pct+"%";
+  document.getElementById("progressLabel").textContent=Math.round(pct)+"%";
+  document.getElementById("progressDetail").textContent=current
+    ? `開始 ${data.settings.startWeight} kg → 現在 ${current} kg（${done>=0?"−":"＋"}${Math.abs(done).toFixed(1)} kg）`
+    : "最初の体重を記録しよう。";
+
+  const checks=data.taskChecks[dateKey()]||{};
+  const completed=data.tasks.filter(t=>checks[t.id]).length;
+  const rate=data.tasks.length?Math.round(completed/data.tasks.length*100):0;
+  document.getElementById("todayRate").textContent=rate;
+  document.getElementById("streakText").textContent=`継続日数 ${calculateStreak()}日`;
+  document.getElementById("dailyMessage").textContent=createMessage(current,rate,latest);
+}
+function createMessage(current,rate,latest){
+  if(!current) return "まずは今日の体重を記録してみよう。完璧より、続けることがいちばん大事。";
+  if(rate===100) return "今日の運動を全部達成！積み重ねがしっかり結果につながってるよ。";
+  if(latest?.bowel==="なし" || latest?.swelling==="あり") return "体重の変化は便通やむくみの影響も大きいよ。今日の数字だけで判断しなくて大丈夫。";
+  const avg=sevenDayAverage();
+  if(avg && current>avg) return `今日は7日平均より少し高め。でも平均は ${avg.toFixed(2)} kg。流れを見ていこう。`;
+  return "今日も記録できてえらい！小さな行動を続けるほど、目標に近づいていくよ。";
+}
+function renderTasks(){
+  const wrap=document.getElementById("todayTasks"), checks=data.taskChecks[dateKey()]||{};
+  if(!data.tasks.length){wrap.innerHTML='<div class="empty">運動項目を追加してね。</div>';return;}
+  wrap.innerHTML=data.tasks.map(t=>`
+    <label class="task">
+      <input type="checkbox" ${checks[t.id]?"checked":""} onchange="toggleTask('${t.id}',this.checked)">
+      <span class="name">${escapeHtml(t.name)}</span>
+    </label>`).join("");
+}
+function toggleTask(id,val){
+  const k=dateKey();
+  data.taskChecks[k]=data.taskChecks[k]||{};
+  data.taskChecks[k][id]=val;
+  saveData();renderDashboard();renderBadges();
+}
+function renderTaskEditor(){
+  const wrap=document.getElementById("taskEditor");
+  wrap.innerHTML=data.tasks.length?data.tasks.map(t=>`
+    <div class="task">
+      <span class="name">${escapeHtml(t.name)}</span>
+      <button class="btn ghost danger" onclick="deleteTask('${t.id}')">削除</button>
+    </div>`).join(""):'<div class="empty">まだ項目がありません。</div>';
+}
+function addTask(){
+  const input=document.getElementById("newTaskInput");
+  const name=input.value.trim(); if(!name)return;
+  data.tasks.push({id:Date.now(),name});
+  input.value="";saveData();renderAll();
+}
+function deleteTask(id){
+  data.tasks=data.tasks.filter(t=>String(t.id)!==String(id));
+  saveData();renderAll();
+}
+function saveRecord(){
+  const k=dateKey();
+  const r={
+    weight:num("weightInput"), fat:num("fatInput"),
+    bowel:val("bowelInput"), swelling:val("swellingInput"),
+    sleep:num("sleepInput"), period:val("periodInput"), memo:val("memoInput")
+  };
+  if(!r.weight){alert("体重を入力してね。");return;}
+  data.records[k]=r;saveData();renderAll();
+  alert("今日の記録を保存しました！");
+}
+function saveSettings(){
+  const s=num("startWeightSetting"),g=num("goalWeightSetting");
+  if(!s||!g||s<=g){alert("開始時体重と目標体重を確認してね。");return;}
+  data.settings={startWeight:s,goalWeight:g};saveData();renderAll();alert("設定を保存しました。");
+}
+function renderRecent(){
+  const wrap=document.getElementById("recentRecords");
+  const recs=sortedRecords().slice(-10).reverse();
+  if(!recs.length){wrap.innerHTML='<div class="empty">まだ記録がありません。</div>';return;}
+  wrap.innerHTML=recs.map(([k,r])=>`
+    <div class="task">
+      <div class="name"><b>${formatDate(k)}</b><div class="small">${r.memo?escapeHtml(r.memo):"メモなし"}</div></div>
+      <div style="text-align:right"><b>${r.weight} kg</b><div class="small">${r.fat?r.fat+" %":""}</div></div>
+    </div>`).join("");
+}
+function sevenDayAverage(){
+  const recs=sortedRecords().slice(-7).map(x=>x[1].weight);
+  return recs.length?recs.reduce((a,b)=>a+b,0)/recs.length:null;
+}
+function calculateStreak(){
+  let streak=0,d=new Date();
+  for(let i=0;i<365;i++){
+    const checks=data.taskChecks[dateKey(d)]||{};
+    const done=data.tasks.length&&data.tasks.every(t=>checks[t.id]);
+    if(done)streak++; else if(i>0)break;
+    d.setDate(d.getDate()-1);
+  }
+  return streak;
+}
+function renderBadges(){
+  const recs=sortedRecords(), current=recs.at(-1)?.[1].weight;
+  const badges=[];
+  if(recs.length>=1)badges.push("🌱 記録スタート");
+  if(recs.length>=7)badges.push("📅 7日記録");
+  if(recs.length>=30)badges.push("🏅 30日記録");
+  const loss=current?data.settings.startWeight-current:0;
+  if(loss>=1)badges.push("✨ −1kg達成");
+  if(loss>=3)badges.push("🎉 −3kg達成");
+  if(calculateStreak()>=3)badges.push("🔥 運動3日連続");
+  document.getElementById("badges").innerHTML=badges.length?badges.map(b=>`<span class="badge">${b}</span>`).join(""):'<div class="empty">記録を続けると実績が増えるよ。</div>';
+}
+function drawChart(){
+  const c=document.getElementById("weightChart"),ctx=c.getContext("2d");
+  const dpr=window.devicePixelRatio||1;
+  const rect=c.getBoundingClientRect();
+  c.width=rect.width*dpr;c.height=240*dpr;ctx.scale(dpr,dpr);
+  const w=rect.width,h=240,pad={l:42,r:16,t:20,b:34};
+  ctx.clearRect(0,0,w,h);
+  const recs=sortedRecords().slice(-30);
+  if(recs.length<2){
+    ctx.fillStyle="#7f7772";ctx.font="14px sans-serif";ctx.textAlign="center";
+    ctx.fillText("2件以上記録するとグラフが表示されます",w/2,h/2);return;
+  }
+  const vals=recs.map(x=>x[1].weight);
+  const min=Math.min(...vals,data.settings.goalWeight)-1,max=Math.max(...vals)+1;
+  const x=i=>pad.l+(w-pad.l-pad.r)*(i/(recs.length-1));
+  const y=v=>pad.t+(h-pad.t-pad.b)*(1-(v-min)/(max-min));
+  ctx.strokeStyle="#eadfda";ctx.lineWidth=1;
+  for(let i=0;i<5;i++){
+    const yy=pad.t+(h-pad.t-pad.b)*i/4;
+    ctx.beginPath();ctx.moveTo(pad.l,yy);ctx.lineTo(w-pad.r,yy);ctx.stroke();
+    const value=max-(max-min)*i/4;
+    ctx.fillStyle="#7f7772";ctx.font="11px sans-serif";ctx.textAlign="right";
+    ctx.fillText(value.toFixed(1),pad.l-6,yy+4);
+  }
+  ctx.strokeStyle="#d89191";ctx.lineWidth=3;ctx.beginPath();
+  vals.forEach((v,i)=>i?ctx.lineTo(x(i),y(v)):ctx.moveTo(x(i),y(v)));ctx.stroke();
+  ctx.fillStyle="#d89191";vals.forEach((v,i)=>{ctx.beginPath();ctx.arc(x(i),y(v),3,0,Math.PI*2);ctx.fill();});
+  if(recs.length>=3){
+    const avgs=vals.map((_,i)=>{const arr=vals.slice(Math.max(0,i-6),i+1);return arr.reduce((a,b)=>a+b,0)/arr.length;});
+    ctx.strokeStyle="#6f9a7d";ctx.lineWidth=2;ctx.beginPath();
+    avgs.forEach((v,i)=>i?ctx.lineTo(x(i),y(v)):ctx.moveTo(x(i),y(v)));ctx.stroke();
+  }
+  ctx.fillStyle="#7f7772";ctx.font="11px sans-serif";ctx.textAlign="center";
+  const picks=[0,Math.floor((recs.length-1)/2),recs.length-1];
+  picks.forEach(i=>ctx.fillText(formatDate(recs[i][0]),x(i),h-10));
+}
+function exportData(){
+  const blob=new Blob([JSON.stringify(data,null,2)],{type:"application/json"});
+  const a=document.createElement("a");a.href=URL.createObjectURL(blob);
+  a.download=`rena-fit-backup-${dateKey()}.json`;a.click();URL.revokeObjectURL(a.href);
+}
+function importData(e){
+  const file=e.target.files[0]; if(!file)return;
+  const reader=new FileReader();
+  reader.onload=()=>{try{data=JSON.parse(reader.result);saveData();init();alert("バックアップを読み込みました。");}catch(err){alert("読み込みに失敗しました。");}};
+  reader.readAsText(file);
+}
+function resetData(){
+  if(confirm("すべての記録を削除しますか？")){localStorage.removeItem(KEY);data=structuredClone(defaultData);init();}
+}
+function val(id){return document.getElementById(id).value}
+function num(id){const v=parseFloat(val(id));return Number.isFinite(v)?v:null}
+function escapeHtml(s){return String(s).replace(/[&<>"']/g,m=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#039;"}[m]))}
+window.addEventListener("resize",()=>document.getElementById("graphPage").classList.contains("active")&&drawChart());
+init();
+</script>
+</body>
+</html>
